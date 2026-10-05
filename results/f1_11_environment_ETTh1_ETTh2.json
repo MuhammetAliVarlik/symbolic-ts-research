@@ -1,0 +1,20 @@
+{
+  "git_commit": "595369998ad4ba9d8717ac780f8229e56d844dfa",
+  "git_dirty": true,
+  "machine": "x86_64",
+  "packages": {
+    "mlflow": null,
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "peft": null,
+    "scipy": "1.15.3",
+    "statsmodels": "0.14.6",
+    "symbolic-ts": "0.1.0",
+    "torch": null,
+    "transformers": null
+  },
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "python_implementation": "CPython",
+  "python_version": "3.10.12",
+  "schema_version": "1.0.0"
+}

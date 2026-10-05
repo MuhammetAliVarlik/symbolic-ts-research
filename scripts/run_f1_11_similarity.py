@@ -21,10 +21,15 @@ fold's validation block (train + purge gap + validation). ETT is resampled to
 daily twice -- `.last()` and `.mean()` -- and both are reported (F0-11).
 
 Run:
-    python scripts/run_f1_11_similarity.py
+    python scripts/run_f1_11_similarity.py                      # all four ETT series
+    python scripts/run_f1_11_similarity.py --ett ETTh1 ETTh2    # one series per station
+
+The four daily ETT series are two near-duplicate pairs (see notes/F1-11.md);
+`--ett` runs the test on a subset, written to a file named after it.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -73,9 +78,9 @@ PROTOTYPE_SUMMARIES = {
 }
 
 
-def projected_series(aggregation: str) -> dict[str, dict[str, pd.DataFrame]]:
+def projected_series(aggregation: str, ett_variants: tuple[str, ...]) -> dict[str, dict[str, pd.DataFrame]]:
     ett = {}
-    for variant in ETT_VARIANTS:
+    for variant in ett_variants:
         reading = load_ett(variant).set_index("date")["OT"].resample("D")
         daily = (reading.last() if aggregation == "last" else reading.mean()).dropna()
         ett[variant] = project(daily.to_frame("OT"), ETT_ADAPTER)
@@ -148,12 +153,16 @@ def similarity(ett_arrays: list[np.ndarray], finance_arrays: list[np.ndarray], r
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ett", nargs="+", default=list(ETT_VARIANTS), choices=ETT_VARIANTS)
+    ett_variants = tuple(parser.parse_args().ett)
+    subset = "" if set(ett_variants) == set(ETT_VARIANTS) else "_" + "_".join(ett_variants)
     rows = []
     with reproducible_run(RNG_SEED, run_name="F1-11", repo_path=REPO_ROOT) as run:
-        (RESULTS_DIR / "f1_11_environment.json").write_text(json.dumps(run.fingerprint, indent=2, sort_keys=True) + "\n")
+        (RESULTS_DIR / f"f1_11_environment{subset}.json").write_text(json.dumps(run.fingerprint, indent=2, sort_keys=True) + "\n")
         for aggregation in ("last", "mean"):
             rng = np.random.default_rng(RNG_SEED)
-            series = projected_series(aggregation)
+            series = projected_series(aggregation, ett_variants)
             per_fold = {}
             for domain, by_id in series.items():
                 for series_id, projected in by_id.items():
@@ -162,7 +171,7 @@ def main() -> None:
                         per_fold.setdefault((domain, k), []).append(arr)
             for k in range(N_FOLDS):
                 for result in similarity(per_fold[("ett_daily", k)], per_fold[("finance", k)], rng):
-                    rows.append({"aggregation": aggregation, "fold": k, **result})
+                    rows.append({"aggregation": aggregation, "ett_series": "+".join(ett_variants), "fold": k, **result})
                     print(f"{aggregation} fold {k} {result['statistic']}: observed={result['observed']:.4f} "
                           f"percentile={result['observed_percentile']:.1f} gap={result['gap_null_sd']:.2f} sd")
 
@@ -173,7 +182,7 @@ def main() -> None:
         df.loc[mask, "prototype_percentile"] = df.loc[mask, "statistic"].map(proto["observed_percentile"])
         gap = (proto["observed"] - proto["null_mean"]) / proto["null_std"]
         df.loc[mask, "prototype_gap_null_sd"] = df.loc[mask, "statistic"].map(gap)
-    out = RESULTS_DIR / "f1_11_similarity_by_fold.csv"
+    out = RESULTS_DIR / f"f1_11_similarity_by_fold{subset}.csv"
     df.to_csv(out, index=False)
     print(f"wrote {out}")
 
