@@ -37,7 +37,7 @@ import pandas as pd
 
 from symbolic_ts.binning import SigmaBinner
 from symbolic_ts.metrics import wilson_score_interval
-from symbolic_ts.projection import ETT_ADAPTER, FINANCE_ADAPTER, project
+from symbolic_ts.projection import ETT_ADAPTER, FINANCE_ADAPTER, project, to_daily
 from symbolic_ts.reproducibility import reproducible_run
 from symbolic_ts.splits import TestSetLock, walk_forward_split
 from symbolic_ts.vocabulary import NEUTRAL_CHANGE_LABELS, NEUTRAL_VOLATILITY_LABELS
@@ -59,8 +59,7 @@ TOKEN_TO_IDX = {token: i for i, token in enumerate(ALL_TOKENS)}
 
 def development_data() -> dict[str, list[pd.DataFrame]]:
     """Projected series with the locked test split removed."""
-    ett = [project(load_ett(v).set_index("date")["OT"].resample("D").last().dropna().to_frame("OT"), ETT_ADAPTER)
-           for v in ETT_SERIES]
+    ett = [project(to_daily(load_ett(v).set_index("date")[["OT"]]), ETT_ADAPTER) for v in ETT_SERIES]
     finance = [project(load_finance([t]).set_index("date")[["Adj Close"]], FINANCE_ADAPTER) for t in FINANCE_TICKERS]
     out = {}
     for domain, series in (("ett_daily", ett), ("finance", finance)):

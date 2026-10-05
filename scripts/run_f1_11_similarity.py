@@ -43,7 +43,7 @@ import numpy as np
 import pandas as pd
 
 from symbolic_ts.binning import SigmaBinner
-from symbolic_ts.projection import ETT_ADAPTER, FINANCE_ADAPTER, project
+from symbolic_ts.projection import ETT_ADAPTER, FINANCE_ADAPTER, project, to_daily
 from symbolic_ts.reproducibility import reproducible_run
 from symbolic_ts.splits import TestSetLock, walk_forward_split
 from symbolic_ts.vocabulary import NEUTRAL_CHANGE_LABELS, NEUTRAL_VOLATILITY_LABELS
@@ -81,9 +81,8 @@ PROTOTYPE_SUMMARIES = {
 def projected_series(aggregation: str, ett_variants: tuple[str, ...]) -> dict[str, dict[str, pd.DataFrame]]:
     ett = {}
     for variant in ett_variants:
-        reading = load_ett(variant).set_index("date")["OT"].resample("D")
-        daily = (reading.last() if aggregation == "last" else reading.mean()).dropna()
-        ett[variant] = project(daily.to_frame("OT"), ETT_ADAPTER)
+        daily = to_daily(load_ett(variant).set_index("date")[["OT"]], how=aggregation)
+        ett[variant] = project(daily, ETT_ADAPTER)
     finance = {t: project(load_finance([t]).set_index("date")[["Adj Close"]], FINANCE_ADAPTER) for t in FINANCE_TICKERS}
     return {"ett_daily": ett, "finance": finance}
 

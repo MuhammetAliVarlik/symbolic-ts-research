@@ -27,7 +27,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 import pandas as pd
 
 from symbolic_ts.metrics import wilson_score_interval
-from symbolic_ts.projection import ETT_ADAPTER, FINANCE_ADAPTER, project
+from symbolic_ts.projection import ETT_ADAPTER, FINANCE_ADAPTER, project, to_daily
 
 from datasets.ett import VALID_VARIANTS as ETT_VARIANTS
 from datasets.ett import load_ett
@@ -48,8 +48,7 @@ def _test_size(n: int, fraction: float) -> int:
 def series_token_counts() -> dict[str, list[int]]:
     ett_daily = []
     for variant in ETT_VARIANTS:
-        reading = load_ett(variant).set_index("date")["OT"].resample("D").last().dropna()
-        ett_daily.append(len(project(reading.to_frame("OT"), ETT_ADAPTER)))
+        ett_daily.append(len(project(to_daily(load_ett(variant).set_index("date")[["OT"]]), ETT_ADAPTER)))
     finance = []
     for ticker in FINANCE_TICKERS:
         df = load_finance([ticker]).set_index("date")
