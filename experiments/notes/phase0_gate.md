@@ -128,7 +128,7 @@ agree (decision C2).
 **Caveats now carried forward** (the two original ones are replaced by these):
 
 1. **Criterion 1 is open.** No single similarity result holds across statistics and folds.
-   Phase 4 (T1) measures transfer directly; criterion 1 is not used as evidence for C1.
+   It stays an open question until Phase 4, where T1 measures transfer directly.
 2. **The asymmetric Markov penalty is real but its cause is not settled.** ETT → finance is
    clearly worse in all folds; the equal-N control does not confirm, in all folds, that this
    is more than a training-size effect. Phase 2's baselines use the library pipeline above.
