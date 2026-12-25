@@ -153,6 +153,7 @@ later thesis result come from the same function, not from two copies:
 
 ```bash
 .venv/bin/pip install -e ../symbolic-ts
+.venv/bin/pip install -e .
 ```
 
 Since `F1-08`, the stationarity tests (`F0-03`) and the ACF/PACF analysis (`F0-09`) use
@@ -171,6 +172,44 @@ flowchart LR
     R2 --> F2["Figure A8"]
 ```
 
+## Code architecture
+
+Since `F1-18`, new experiments use Clean Architecture. The code has four layers. An import
+can point only to the same layer or to an inner layer:
+
+```mermaid
+flowchart LR
+    SC["scripts/\nstart a run, print"] --> B["bootstrap\nconnects the parts"]
+    B --> AD["adapters\nParquet, locks, CSV"]
+    B --> AP["application\none class per experiment"]
+    AD -->|"implements the ports"| AP
+    AP --> D["domain\nsymbols, statistics,\nMarkov model"]
+    D --> LIB["symbolic-ts"]
+```
+
+- **domain** does the calculations. It does not read or write files.
+- **application** controls the sequence of an experiment. It gets each external part
+  through an interface in `ports.py`.
+- **adapters** read the data and write the results.
+- **bootstrap** is the only module that selects the adapters and holds the decided settings.
+
+| Change | What you write | What stays the same |
+|---|---|---|
+| New data provider | A class with the `SeriesSource` interface | The experiments |
+| New similarity measure | A class with the `SimilarityStatistic` interface | The permutation test |
+| New null model on the symbols | A class with the `NullModel` interface | The permutation test |
+
+`tests/test_architecture.py` fails if an inner layer imports an outer layer, or if a new
+script imports a different script. GitHub Actions runs the tests on each push. The finance
+prices are not there, so GitHub Actions skips the tests that read them.
+
+The Phase 0 scripts did not change. They are the record of how the Phase 0 results were
+made, and new code does not import them. After the change to the new structure, all F1-11
+result tables and test locks were byte-identical.
+
+A test lock is written one time. After that, each run compares the data with the lock and
+stops if the data changed.
+
 ## Repository layout
 
 ```
@@ -179,7 +218,8 @@ experiments/    baselines, configs, per-task notes
 figures/        style module + generation scripts
 results/        CSV outputs, one source of truth per figure/table
 scripts/        entry points for each task
-tests/          (Phase 1 onward)
+symbolic_ts_research/  domain, application, adapters, bootstrap
+tests/          data, domain, experiment and architecture tests
 ```
 
 ## Data

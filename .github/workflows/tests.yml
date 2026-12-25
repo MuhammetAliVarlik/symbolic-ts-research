@@ -1,0 +1,33 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: symbolic-ts-research
+      # pyproject.toml expects the library next to this repository
+      - uses: actions/checkout@v4
+        with:
+          repository: MuhammetAliVarlik/symbolic-ts
+          path: symbolic-ts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        working-directory: symbolic-ts-research
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ../symbolic-ts
+          python -m pip install -e . "pytest>=7.4,<9"
+      - name: Test
+        working-directory: symbolic-ts-research
+        run: python -m pytest -q

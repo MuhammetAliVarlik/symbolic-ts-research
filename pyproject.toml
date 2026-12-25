@@ -5,6 +5,7 @@ description = "Thesis experiments: symbolic time-series representation for cross
 authors = ["Muhammet Ali Varlik"]
 license = "MIT"
 readme = "README.md"
+packages = [{ include = "symbolic_ts_research" }]
 
 [tool.poetry.dependencies]
 python = "^3.10"
