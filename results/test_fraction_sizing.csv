@@ -1,0 +1,6 @@
+test_fraction,ett_daily_test_tokens,ett_daily_wilson_halfwidth_p50,finance_test_tokens,finance_wilson_halfwidth_p50,ett_daily_min_dev_tokens_per_series,ett_daily_fold0_train_tokens_per_series
+0.1,284,0.0578,2205,0.0209,635,108
+0.15,424,0.0474,3304,0.017,600,100
+0.2,564,0.0411,4403,0.0148,565,91
+0.25,704,0.0368,5502,0.0132,530,82
+0.3,848,0.0336,6608,0.0121,494,73

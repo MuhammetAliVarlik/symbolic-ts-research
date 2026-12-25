@@ -1,97 +1,164 @@
 # symbolic-ts-research
 
-Research repository for the thesis *"Modelling Time Series as a Symbolic Language:
-Small Language Models for Cross-Domain Transfer on Edge Hardware."*
+This is the research repository for the thesis *"Modelling Time Series as a Symbolic
+Language: Small Language Models for Cross-Domain Transfer on Edge Hardware."*
 
-Depends on [`symbolic-ts`](../symbolic-ts) (the core library) and feeds the applied
-demonstration in [`FinwiseBackend`](../FinwiseBackend).
+It uses [`symbolic-ts`](../symbolic-ts) (the core library). Its results go into the
+application demonstration in [`FinwiseBackend`](../FinwiseBackend).
+
+The text follows ASD-STE100 Simplified Technical English. Code names, file names and
+quoted output keep their original form.
 
 ## Status
 
-**Phase 0 (feasibility) complete.** Phase 1 (core library) in progress.
+**Phase 0 (feasibility) is complete. Phase 1 (core library) is complete except for one
+library item of `F1-11`.**
 
-Phase 0 asked a single question before any model was trained: *does a symbolic
-representation carry anything genuinely shared between two unrelated time-series
-domains — financial returns and an industrial sensor dataset (ETT) — or would training
-be spent chasing a resemblance that isn't really there?*
+Phase 0 asked one question before any model training. Does a symbolic representation
+hold real shared structure between two unrelated domains: financial returns and an
+industrial sensor dataset (ETT)? If not, model training would look for a similarity that
+does not exist.
 
-## Phase 0 verdict
+```mermaid
+flowchart LR
+    P0["Phase 0\nfeasibility\n(prototype code)"] --> G0{"Phase 0 gate"}
+    G0 -->|"proceed with caveats"| P1["Phase 1\nsymbolic-ts library"]
+    P1 --> R["F1-11: Phase 0 tests\nagain, on the library"]
+    R --> G1{"Gate revisited\n2026-10-05"}
+    G1 -->|"proceed with\nupdated caveats"| P2["Phase 2\nbaseline pipeline"]
+```
 
-**Proceed to Phase 1, with two named caveats.** Not an unconditional pass — every
-finding below was checked for the specific ways it could have been an artifact, and two
-real ones were found and separated from what remains a genuine signal.
+## Phase 0 verdict, revisited after F1-11
 
-Full reasoning: `experiments/notes/phase0_gate.md`.
+**Decision: Muhammet (2026-10-05): proceed to Phase 2, with five caveats.** It is not an unconditional pass. Each result had a check for specific artifacts. F1-11 then ran the
+two gate tests again on the real library and found two method problems.
 
-### What was tested, in order
+Full reasons: `experiments/notes/phase0_gate.md` and `experiments/notes/F1-11.md`.
 
-| Task | Question | Finding |
+### What Phase 0 tested, in sequence
+
+| Task | Question | Phase 0 finding |
 |---|---|---|
-| F0-01/02 | Are the datasets frozen and reproducible? | Yes — snapshotted, hashed, manifest-tracked |
-| F0-03 | Are the series stationary? | No at raw level (expected); first-differencing resolves both domains cleanly |
-| F0-04 | Does a naive symbolic binning survive contact with real data? | No — required log-returns (not raw differences) for finance, log-scale volatility binning, and dropping a non-stationary `level` channel (D2 revised: 2 channels, not 3) |
-| F0-05 | Do the two domains use a comparable token vocabulary? | Yes — small effect size (Cramér's V = 0.108), shared top tokens, no vocabulary fragmentation |
-| F0-06 | Does either domain have real sequential structure at all? | Yes, substantially — conditional structure accounts for ~41–47% of each domain's marginal entropy |
-| F0-07 | Are the two domains' transition dynamics more similar than chance? | Fails at native sampling rate. Matching granularity substantially narrows the gap on the more trustworthy statistic (Frobenius norm), though the exact size of the residual gap is sensitive to the daily-aggregation method used (F0-11) — not a settled, aggregation-invariant number |
-| F0-08 | Is either sequence close to random? | No — entropy rate sits at 40–52% of the theoretical maximum in every domain tested |
-| F0-09 | How far back should the model actually look? | PACF-derived context window: **50** steps (not the original placeholder of 30, and not the ACF-only estimate of 150, which conflated genuine volatility clustering with a rolling-window statistical artifact) |
-| F0-10 | Does a cross-domain model perform clearly worse than an in-domain one? | Partially — a real, sample-size-independent penalty exists, but only at higher Markov orders (4–5) and only in one direction (ETT→finance); the equalized-training-size control ruled out training-set size as the explanation for that portion |
+| F0-01/02 | Are the datasets frozen and reproducible? | Yes. Each has a snapshot, a hash and a manifest entry. |
+| F0-03 | Are the series stationary? | Not at the raw level (expected). The first difference makes both domains stationary. |
+| F0-04 | Does a simple symbolic binning work on real data? | No. Finance needs log returns. Volatility needs log-scale bins. The non-stationary `level` channel was removed (D2: 2 channels, not 3). |
+| F0-05 | Do the two domains use a similar token vocabulary? | Yes. The effect size is small (Cramér's V = 0.108), and the top tokens are shared. |
+| F0-06 | Does each domain have real sequential structure? | Yes. Conditional structure explains approximately 41–47% of the marginal entropy in each domain. |
+| F0-07 | Are the transition matrices more similar than chance? | No at the native sampling rate. Daily matching makes the gap much smaller. The size of the remaining gap depends on the daily aggregation (F0-11). |
+| F0-08 | Is a sequence close to random? | No. The entropy rate is 40–52% of the theoretical maximum in all domains. |
+| F0-09 | How far back must the model look? | The PACF gives a context window of **50** steps. The first placeholder was 30. The ACF-only estimate of 150 included a rolling-window artifact. |
+| F0-10 | Is a cross-domain model clearly worse than an in-domain model? | Partly. In Phase 0, a penalty stayed at orders 4–5 after training sizes were made equal, in one direction only (ETT→finance). F1-11 does not confirm the equal-size result (see below). |
 
-### The two caveats carried into Phase 1
+### What F1-11 changed
 
-1. F0-07's residual gap on Frobenius norm (real domains sit outside a comfortable pass
-   under both daily-aggregation choices checked, F0-11) needs re-checking, under both
-   aggregations, once Phase 1's real binning and split implementation replace the
-   Phase 0 throwaway prototype.
-2. The genuine cross-domain penalty found in F0-10 is now a precise, falsifiable target
-   for the eventual SLM: closing that specific higher-order, direction-specific gap is
-   what "the transfer claim holds" should mean in Phase 4, not just "cross-domain was
-   worse than in-domain" in the abstract.
+F1-11 ran the F0-07 similarity test and the F0-10 Markov baseline again. The tokens now
+come from `symbolic-ts`, not from the Phase 0 prototype:
 
-### Design decisions this phase produced or revised
+```mermaid
+flowchart LR
+    S["Each series\n(finance: 7 tickers,\nETT: ETTh1 + ETTh2, daily)"] --> L["Last 20% locked\n(TestSetLock, D9)\nnever used"]
+    S --> D["First 80%\n(development data)"]
+    D --> W["walk_forward_split\n3 folds, context_len=50"]
+    W --> B["SigmaBinner fit on\nthe fold's train part only"]
+    B --> T["Tokens"]
+    T --> SIM["F0-07 similarity\n(unchanged statistics)"]
+    T --> MK["F0-10 Markov\n(unchanged model)"]
+    SIM & MK --> C2{"Same direction\nin all 3 folds?"}
+```
 
-- **D2** revised from a 3-channel (level, change, volatility) to a 2-channel (change,
-  volatility) projection — a non-stationary level doesn't fit fixed training-derived
-  thresholds.
-- Finance's `change` channel uses **log returns**, not raw differences — raw dollar
-  differences don't hold up over a multi-year window for a growing-price asset.
-- **Context window: 50** (was an arbitrary placeholder of 30), derived from PACF, not
-  the much longer but partly artifact-inflated ACF decay.
-- Volatility is binned on a **log scale**, with near-zero windows excluded from the
-  sigma fit itself, not just floored with an epsilon.
+F1-11 found two method problems in Phase 0:
 
-## Reproducing Phase 0
+1. **The four daily ETT series are two pairs of near-duplicates.** On development data,
+   the daily `change` correlation is 0.947–0.999 within each pair (ETTh1–ETTm1,
+   ETTh2–ETTm2). The permutation null treated the four series as independent. F1-11 thus
+   uses one series per station: ETTh1 and ETTh2.
+2. **Phase 0 used the region that is now the locked test split.** F0-03 to F0-11 used
+   full series. No model was evaluated on that region, but the thesis discloses it.
 
-Every claim above is generated from a script and a result file, not asserted by hand:
+The results on the library, for all three folds:
+
+| Gate criterion | Result on the library |
+|---|---|
+| 1. Transition matrices more similar than chance | No consistent result. With one ETT series per station, Frobenius is mostly on the "more similar" side, and symmetrised KL is on the "more different" side. The ETT side has approximately 24 observations per row in fold 0. |
+| 2. Cross-domain Markov clearly worse | ETT→finance is clearly worse at orders 2–4 in all three folds. Finance→ETT is never worse. After equal training sizes, the penalty occurs in fold 2 only, so it does not hold under the all-folds rule. |
+
+```mermaid
+flowchart TB
+    Q1{"Criterion 1:\nall folds agree?"} -->|no| O1["Open question\nuntil Phase 4 (T1)"]
+    Q2{"Criterion 2:\nETT→finance worse\nin all folds?"} -->|"yes, orders 2–4"| O2["Penalty is real"]
+    O2 --> Q3{"Still worse after\nequal training size,\nin all folds?"}
+    Q3 -->|"no (fold 2 only)"| O3["Cause not settled"]
+```
+
+### The five caveats carried into Phase 2
+
+1. Gate criterion 1 is open. It stays an open question until Phase 4, where T1 measures
+   transfer directly.
+2. The ETT→finance Markov penalty is real, but its cause is not settled. The equal-size
+   control does not show, in all folds, more than a training-size effect.
+3. The daily ETT results of Phase 0 used four series that are two near-duplicate pairs.
+   The numbers stay on record and are cited with this limit.
+4. Phase 0 saw the now-locked test region. The thesis discloses this.
+5. The similarity test was calculated with many variants (statistics, aggregations,
+   series sets, folds). No variant is cited alone.
+
+### Design decisions from Phase 0 and F1-11
+
+- **D2:** two channels (change, volatility), not three. A non-stationary level does not
+  fit fixed thresholds from the training data.
+- Finance `change` uses **log returns**. Raw dollar differences fail over many years for
+  an asset whose price grows.
+- **Context window: 50**, from the PACF.
+- Volatility bins use a **log scale**. The sigma fit excludes near-zero windows.
+- **D9 test split: the last 20% of each series** (decided 2026-10-05). This agrees with
+  the ETT split of Informer and Autoformer (12/4/4 months). The choice used only series
+  lengths (`results/test_fraction_sizing.csv`), not results.
+- **ETT: one daily series per station** (ETTh1, ETTh2), and **`.last()`** as the default
+  daily aggregation, because it agrees with the end-of-day finance close. `.mean()` is
+  still reported (decided 2026-10-05).
+- **A result counts only if all three folds agree** (decided 2026-10-05, before the
+  Markov baseline ran again).
+
+## Reproducing the results
+
+A script and a result file produce each claim above. Nobody types a number by hand:
 
 ```
-scripts/           run_stationarity.py, run_token_frequency.py,
+scripts/           Phase 0: run_stationarity.py, run_token_frequency.py,
                     run_transition_matrices.py, run_transition_similarity.py,
                     run_information_theory.py, run_acf_pacf.py,
                     run_markov_baseline.py, run_markov_equalized_n.py,
                     run_white_noise_sanity_check.py, run_white_noise_change_only.py
-results/            *.csv outputs referenced in each report below
-figures/output/      A1–A9 figure set, generated from results/*.csv
-experiments/notes/    per-task reports (F0-01.md … F0-10.md) and phase0_gate.md
+                   F1-11: run_test_fraction_sizing.py, run_f1_11_similarity.py,
+                    run_f1_11_markov.py
+results/            *.csv outputs for each report below; test_locks/ holds the D9 locks
+figures/output/     the A1–A9 figure set, made from results/*.csv
+experiments/notes/  one report per task (F0-03.md … F1-11.md) and phase0_gate.md
 ```
 
-No number in this README was hand-typed from memory; each traces to one of the files
-above.
+```mermaid
+flowchart LR
+    DS["datasets/\n(frozen snapshots)"] --> SC["scripts/"]
+    LIB["symbolic-ts\n(editable install)"] --> SC
+    SC --> RES["results/*.csv"]
+    RES --> FIG["figures/output/"]
+    RES --> NOTES["experiments/notes/"]
+    NOTES --> README["this README"]
+```
 
 ### Shared code with the library
 
-The research scripts install `symbolic-ts` in editable mode, so a Phase 0 result
-and a later thesis result come from the same function, not two copies of it:
+The research scripts install `symbolic-ts` in editable mode. Thus a Phase 0 result and a
+later thesis result come from the same function, not from two copies:
 
 ```bash
 .venv/bin/pip install -e ../symbolic-ts
 ```
 
-Since `F1-08`, the stationarity tests (`F0-03`) and the ACF/PACF context-window
-analysis (`F0-09`) call `symbolic_ts.stationarity` instead of wrapping `statsmodels`
-themselves. The switch was checked by re-running both scripts: all three result
-files came out byte-identical to the committed Phase 0 versions, so every figure and
-note built on them stands unchanged.
+Since `F1-08`, the stationarity tests (`F0-03`) and the ACF/PACF analysis (`F0-09`) use
+`symbolic_ts.stationarity`. They do not call `statsmodels` directly. Both scripts ran
+again after the change. All three result files were byte-identical to the committed
+Phase 0 versions, so the figures and notes stay valid.
 
 ```mermaid
 flowchart LR
@@ -107,15 +174,32 @@ flowchart LR
 ## Repository layout
 
 ```
-datasets/       finance and ETT loaders, frozen snapshots, MANIFEST.json
+datasets/       finance and ETT loaders, ETT snapshots, MANIFEST.json, DATA_LICENSES.md
 experiments/    baselines, configs, per-task notes
 figures/        style module + generation scripts
 results/        CSV outputs, one source of truth per figure/table
-scripts/        entry points for every Phase 0 task
+scripts/        entry points for each task
 tests/          (Phase 1 onward)
 ```
 
+## Data
+
+- **ETT** is in the repository. Source: Zhou et al., [ETDataset](https://github.com/zhouhaoyi/ETDataset),
+  licence CC BY-ND 4.0. Only the file format changed.
+- **Finance prices** are not in the repository. `MANIFEST.json` records the SHA-256 of each
+  file. Run `python scripts/fetch_finance.py` to download the prices again.
+
+```mermaid
+flowchart LR
+    M["MANIFEST.json\n(SHA-256 of each file)"] --> C{"Same SHA-256?"}
+    F["scripts/fetch_finance.py"] --> L["snapshots/finance/\n(local only)"] --> C
+    C -->|yes| R["Same input as the experiments"]
+    C -->|no| N["The provider changed old prices"]
+```
+
+The MIT License applies to the code only. See [`datasets/DATA_LICENSES.md`](datasets/DATA_LICENSES.md).
+
 ## Related repositories
 
-- [`symbolic-ts`](../symbolic-ts) — the core library this research depends on
-- [`FinwiseBackend`](../FinwiseBackend) — the applied demonstration this research feeds
+- [`symbolic-ts`](../symbolic-ts): the core library for this research
+- [`FinwiseBackend`](../FinwiseBackend): the application demonstration for this research

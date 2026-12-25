@@ -106,3 +106,37 @@ transfer penalty exists) are now backed by mechanism-level checks, not just a si
 aggregate statistic. Proceeding without checking would have risked building Phase 1 on
 an artifact; proceeding after checking and finding a real, smaller effect is exactly what
 "the transfer hypothesis is real but not trivial" should look like at this stage.
+
+---
+
+## Revisited after F1-11 (2026-10-05)
+
+**Decision: Muhammet (2026-10-05) — keep "proceed to Phase 2, with caveats", and add the
+caveats below.** The evidence is in `experiments/notes/F1-11.md`; this section records
+how the gate stands on the real library, not a new interpretation of it.
+
+What F1-11 changed in the setup: tokens from `symbolic-ts`; the last 20% of each series
+locked (D9) and unused; walk-forward folds with train-only sigma; one daily ETT series per
+station (ETTh1, ETTh2), `.last()` aggregation; a result counts only if all three folds
+agree (decision C2).
+
+| Criterion | Phase 0 (prototype) | F1-11 (library, three folds) |
+|---|---|---|
+| 1. Transition matrices more similar than chance | Not passed; residual gap open | Not consistent: Frobenius mostly on the "more similar" side, symmetrised KL on the "more different" side, with about 24 ETT observations per row in fold 0 |
+| 2. Cross-domain Markov clearly worse than in-domain | Partly; orders 4–5 penalty survived equal N | ETT → finance clearly worse at orders 2–4 in all three folds; finance → ETT never worse; the equal-N penalty appears in fold 2 only, so it does not hold under C2 |
+
+**Caveats now carried forward** (the two original ones are replaced by these):
+
+1. **Criterion 1 is open.** No single similarity result holds across statistics and folds.
+   It stays an open question until Phase 4, where T1 measures transfer directly.
+2. **The asymmetric Markov penalty is real but its cause is not settled.** ETT → finance is
+   clearly worse in all folds; the equal-N control does not confirm, in all folds, that this
+   is more than a training-size effect. Phase 2's baselines use the library pipeline above.
+3. **The four daily ETT series were two near-duplicate pairs** (correlation 0.947–0.999).
+   F0-07, F0-10, F0-11 and the white-noise check used all four, so their ETT side counted
+   about twice its independent data. Their numbers stay on record and are cited as such.
+4. **Phase 0 saw the now-locked test region.** F0-03–F0-11 used full series. No model was
+   evaluated on it (`test_peek_count` unaffected); the thesis discloses this.
+5. **Many variants of the similarity test were computed** (statistics × aggregations ×
+   series sets × folds). The C2 rule was fixed before the Markov re-run; no variant is
+   cited alone.

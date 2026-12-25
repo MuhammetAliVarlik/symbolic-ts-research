@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Finance prices are not redistributed (datasets/DATA_LICENSES.md)
+datasets/snapshots/finance/
