@@ -174,13 +174,30 @@ flowchart LR
 ## Repository layout
 
 ```
-datasets/       finance and ETT loaders, frozen snapshots, MANIFEST.json
+datasets/       finance and ETT loaders, ETT snapshots, MANIFEST.json, DATA_LICENSES.md
 experiments/    baselines, configs, per-task notes
 figures/        style module + generation scripts
 results/        CSV outputs, one source of truth per figure/table
 scripts/        entry points for each task
 tests/          (Phase 1 onward)
 ```
+
+## Data
+
+- **ETT** is in the repository. Source: Zhou et al., [ETDataset](https://github.com/zhouhaoyi/ETDataset),
+  licence CC BY-ND 4.0. Only the file format changed.
+- **Finance prices** are not in the repository. `MANIFEST.json` records the SHA-256 of each
+  file. Run `python scripts/fetch_finance.py` to download the prices again.
+
+```mermaid
+flowchart LR
+    M["MANIFEST.json\n(SHA-256 of each file)"] --> C{"Same SHA-256?"}
+    F["scripts/fetch_finance.py"] --> L["snapshots/finance/\n(local only)"] --> C
+    C -->|yes| R["Same input as the experiments"]
+    C -->|no| N["The provider changed old prices"]
+```
+
+The MIT License applies to the code only. See [`datasets/DATA_LICENSES.md`](datasets/DATA_LICENSES.md).
 
 ## Related repositories
 
